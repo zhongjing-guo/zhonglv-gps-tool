@@ -1,0 +1,36 @@
+name: build-macos-dmg
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Unpack build kit (if needed)
+        run: |
+          if [ ! -f mac_build/main.py ]; then
+            ZIP=$(ls *.zip | head -1)
+            echo "Using $ZIP"
+            unzip -o "$ZIP" -d .
+          fi
+
+      - name: Build .app and .dmg
+        run: bash mac_build/build_mac.sh
+
+      - name: Upload DMG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZhongLvGpsTool-macOS-dmg
+          path: mac_build/build/dist/*.dmg
+          if-no-files-found: error
